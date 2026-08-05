@@ -837,7 +837,8 @@ async function cargarSheet() {
         if (!match) return;
         const num = parseInt(match[0]);
         // Los valores pueden venir con punto como separador de miles (formato AR)
-        const raw = (fila[id] || '').replace(/\./g, '').replace(',', '.');
+        const limpio = (fila[id] || '').replace(/[^\d.,-]/g, ''); // saca $, espacios, NBSP, etc.
+        const raw = limpio.replace(/\./g, '').replace(',', '.');
         const val = parseFloat(raw);
         if (num && !isNaN(val) && val > 0) clasesParsed[id][num] = Math.round(val);
       });
@@ -848,7 +849,8 @@ async function cargarSheet() {
     periodosActivos.forEach(({ id }) => {
       const fila = filasMontos.find(f => (f.concepto || '') === 'adic_3179');
       if (fila) {
-        const val = parseFloat((fila[id] || '').replace(/\./g,'').replace(',','.'));
+        const limpioMonto = (fila[id] || '').replace(/[^\d.,-]/g, ''); // saca $, espacios, NBSP, etc.
+        const val = parseFloat(limpioMonto.replace(/\./g,'').replace(',','.'));
         if (!isNaN(val)) adic3179Parsed[id] = Math.round(val);
       }
     });
