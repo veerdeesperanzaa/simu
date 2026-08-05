@@ -785,9 +785,40 @@ function setSheetStatus(estado) {
 // Parsea CSV de Google Sheets.
 // El Sheet tiene filas descriptivas al inicio — el parser busca la primera fila
 // que tenga "id" o "Clase" o "concepto" como primera celda (esa es la fila de headers reales).
+// Parser CSV que respeta comillas: un campo citado como "$434.146,57" puede
+// contener comas sin que se corten las columnas (split ingenuo por ',' las rompía).
+function csvAFilas(texto) {
+  const filas = [];
+  let fila = [];
+  let campo = '';
+  let entreComillas = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (entreComillas) {
+      if (c === '"') {
+        if (texto[i + 1] === '"') { campo += '"'; i++; }
+        else { entreComillas = false; }
+      } else {
+        campo += c;
+      }
+    } else if (c === '"') {
+      entreComillas = true;
+    } else if (c === ',') {
+      fila.push(campo); campo = '';
+    } else if (c === '\r') {
+      // ignorar
+    } else if (c === '\n') {
+      fila.push(campo); filas.push(fila); fila = []; campo = '';
+    } else {
+      campo += c;
+    }
+  }
+  if (campo.length > 0 || fila.length > 0) { fila.push(campo); filas.push(fila); }
+  return filas;
+}
+
 function parsearCSV(texto) {
-  const lineas = texto.trim().split('\n')
-    .map(l => l.split(',').map(c => c.trim().replace(/^"|"$/g, '')));
+  const lineas = csvAFilas(texto.trim()).map(l => l.map(c => c.trim()));
 
   // Buscar la fila de encabezados reales (primera que tenga id, Clase o concepto)
   const HEADERS_REALES = ['id', 'Clase', 'clase', 'concepto'];
